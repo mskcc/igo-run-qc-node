@@ -66,7 +66,8 @@ export const QcTable = ({qcSamplesData: sampleRows, columnsToHide: hiddenDataCol
     const totalGenesColumn = tableHeaders.indexOf('Total Genes Detected');
     // Multiome and Visium fields (see resources/tenXColumns.js)
     const tenXCountColumns = ['GEX Mean Raw Reads Per Cell', 'ATAC Median Fragments Per Cell',
-      'Spots Under Tissue', 'Mean Reads Per Spot', 'Cells'].map(h => tableHeaders.indexOf(h));
+      'Spots / 8 µm Bins Under Tissue', 'Mean Reads Under Tissue per Spot / Bin', 'Reads per sq mm of Tissue',
+      'UMIs per sq mm of Tissue', 'Genes Detected', 'Cells'].map(h => tableHeaders.indexOf(h));
     // ONT fields
     const readsColumn = tableHeaders.indexOf('Reads');
     const basesColumn = tableHeaders.indexOf('Bases');

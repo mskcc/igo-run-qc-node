@@ -51,9 +51,10 @@ describe('the 10x columns', () => {
       ['Estimated # of Cells', 'GEX Mean Raw Reads Per Cell', 'ATAC Median Fragments Per Cell']);
   });
 
-  it('show spots for Visium and cells for Visium HD', () => {
+  it('are one set for Visium and Visium HD', () => {
     expect(tenXHeaders(['visium'])).toEqual(
-      ['Spots Under Tissue', 'Mean Reads Per Spot', 'Cells', 'Mean Reads Per Cell']);
+      ['Spots / 8 µm Bins Under Tissue', 'Mean Reads Under Tissue per Spot / Bin', 'Reads per sq mm of Tissue',
+       'UMIs per sq mm of Tissue', 'Genes Detected', 'Cells', 'Mean Reads Per Cell']);
   });
 
   it('show a header two types share once', () => {
@@ -83,19 +84,28 @@ describe('the 10x values of each row', () => {
     ]);
   });
 
-  it('fill standard Visium spots and Visium HD cells, each leaving the other blank', () => {
+  it('fill the same Visium columns for standard (spots) and HD (8 µm bins, plus cells)', () => {
+    // Values from ngs-stats' spaceranger fixtures (a standard and an HD metrics_summary.csv).
     const records = {
       visium: [
-        { id: 'Sample_Xenium_4_IGO_17610_4', NumberOfSpotsUnderTissue: 4944, MeanReadsPerSpot: 69718.8982605178,
-          NumberOfCells: null, MeanReadsPerCell: null },
-        { id: 'Sample_PTEN_2_Pre_IGO_19125_11', NumberOfSpotsUnderTissue: null, MeanReadsPerSpot: null,
+        { id: 'Sample_Xenium_4_IGO_17610_4', NumberOfSpotsUnderTissue: 4944, MeanReadsUnderTissuePerSpot: 68925.50768608414,
+          NumberOfBinsUnderTissue8Um: null, MeanReadsUnderTissuePerBin8Um: null, ReadsPerSqMmOfTissue: 7959065.552665604,
+          UMIsPerSqMmOfTissue: 3211118.3826991636, GenesDetected: 18103, NumberOfCells: null, MeanReadsPerCell: null },
+        { id: 'Sample_PTEN_2_Pre_IGO_19125_11', NumberOfSpotsUnderTissue: null, MeanReadsUnderTissuePerSpot: null,
+          NumberOfBinsUnderTissue8Um: 86848, MeanReadsUnderTissuePerBin8Um: 1407.6207627118645,
+          ReadsPerSqMmOfTissue: 18108996.2851764, UMIsPerSqMmOfTissue: 696616.3224829506, GenesDetected: 16957,
           NumberOfCells: 15049, MeanReadsPerCell: 5498.1 }
       ]
     };
     expect(addTenXColumns([row('17610_4'), row('19125_11')], records, ['visium'])).toEqual([
-      [...row('17610_4'), 4944, 69718.8982605178, null, null],
-      [...row('19125_11'), null, null, 15049, 5498.1]
+      [...row('17610_4'), 4944, 68925.50768608414, 7959065.552665604, 3211118.3826991636, 18103, null, null],
+      [...row('19125_11'), 86848, 1407.6207627118645, 18108996.2851764, 696616.3224829506, 16957, 15049, 5498.1]
     ]);
+  });
+
+  it('take a spot count of 0 as a value, not as missing', () => {
+    const records = { visium: [{ id: 'S_IGO_1_1', NumberOfSpotsUnderTissue: 0, NumberOfBinsUnderTissue8Um: 5 }] };
+    expect(addTenXColumns([row('1_1')], records, ['visium'])[0][3]).toBe(0);
   });
 
   it('take a GEX row and a TCR row each from its own type', () => {
@@ -112,8 +122,8 @@ describe('the 10x values of each row', () => {
   it('do not match an IGO ID that only ends the same digits', () => {
     const records = { visium: [{ id: 'Sample_X_IGO_19125_11', NumberOfSpotsUnderTissue: 1 }] };
     expect(addTenXColumns([row('19125_1'), row('9125_11')], records, ['visium'])).toEqual([
-      [...row('19125_1'), null, null, null, null],
-      [...row('9125_11'), null, null, null, null]
+      [...row('19125_1'), ...Array(7).fill(null)],
+      [...row('9125_11'), ...Array(7).fill(null)]
     ]);
   });
 

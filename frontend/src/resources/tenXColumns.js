@@ -35,7 +35,10 @@ const COUNT_COLUMNS = [
   ['Valid Barcodes', Constants.VALID_BARCODES]
 ];
 
-/** [header, ngs-stats field] per type, in the order the columns are shown. */
+/**
+ * [header, ngs-stats field] per type, in the order the columns are shown. The field may be a
+ * list: the column shows the first of them the record has.
+ */
 export const TEN_X_COLUMNS = {
   count: COUNT_COLUMNS,
   vdj: COUNT_COLUMNS,
@@ -44,13 +47,27 @@ export const TEN_X_COLUMNS = {
     ['GEX Mean Raw Reads Per Cell', 'GEXMeanRawReadsPerCell'],
     ['ATAC Median Fragments Per Cell', 'ATACMedianHighQualityFragmentsPerCell']
   ],
-  // Standard Visium reports spots; Visium HD reports segmented cells (and bins) instead.
+  // One set for Visium and Visium HD. Standard Visium measures 55 µm spots; HD has no spots and
+  // reports 2/8/16 µm squares and bins instead, so its 8 µm bins fill the spot columns. The
+  // per-area and gene numbers both report. Only HD segments cells, so those stay blank for Visium.
   visium: [
-    ['Spots Under Tissue', 'NumberOfSpotsUnderTissue'],
-    ['Mean Reads Per Spot', 'MeanReadsPerSpot'],
+    ['Spots / 8 µm Bins Under Tissue', ['NumberOfSpotsUnderTissue', 'NumberOfBinsUnderTissue8Um']],
+    ['Mean Reads Under Tissue per Spot / Bin', ['MeanReadsUnderTissuePerSpot', 'MeanReadsUnderTissuePerBin8Um']],
+    ['Reads per sq mm of Tissue', 'ReadsPerSqMmOfTissue'],
+    ['UMIs per sq mm of Tissue', 'UMIsPerSqMmOfTissue'],
+    ['Genes Detected', 'GenesDetected'],
     ['Cells', 'NumberOfCells'],
     ['Mean Reads Per Cell', 'MeanReadsPerCell']
   ]
+};
+
+/** A record's value for a column's field (or the first of its fields it has), else null. */
+const valueOf = (record, field) => {
+  for (const f of Array.isArray(field) ? field : [field]) {
+    const v = record[f];
+    if (v !== null && v !== undefined) return v;
+  }
+  return null;
 };
 
 const TYPE_ORDER = ['count', 'vdj', 'multiome', 'visium'];
@@ -106,7 +123,7 @@ export const addTenXColumns = (rows, recordsByType, types) => {
       }
     }
     const fields = new Map(type ? TEN_X_COLUMNS[type] : []);
-    const values = headers.map(h => (record && fields.has(h) ? record[fields.get(h)] : null) ?? null);
+    const values = headers.map(h => (record && fields.has(h) ? valueOf(record, fields.get(h)) : null));
     return [...row, ...values];
   });
 };

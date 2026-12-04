@@ -19,18 +19,18 @@ import {
 } from './projectSlice';
 import { QcTable } from './qcTable';
 import { AdditionalColumnsModal } from '../common/additionalColumnsModal';
-import { PED_PEG, NANOPORE, TABLE_HEADERS, ADDITIONAL_10X_TABLE_HEADERS, INVESTIGATOR_PREP_LIB, NANOPORE_HEADERS, NGS_STATS_SOURCE, NO_NGS_STATS_LABEL } from '../../resources/constants';
+import { PED_PEG, NANOPORE, TABLE_HEADERS, INVESTIGATOR_PREP_LIB, NANOPORE_HEADERS, NGS_STATS_SOURCE, NO_NGS_STATS_LABEL } from '../../resources/constants';
 import {
   mapColumnsToHideByRecipe,
   orderSampleQcData,
   getProjectType,
-  orderDataWith10XColumns,
   orderONTData
 } from '../../resources/projectHelper';
 import { downloadExcel } from '../../utils/other-utils';
 import config from '../../config';
 import { ngsStatsBase } from '../../resources/ngsStats';
-import { mapCellRangerRecipe, getCellRangerData } from '../../services/ngs-stats-service';
+import { getCellRangerData } from '../../services/ngs-stats-service';
+import { cellRangerTypes, tenXHeaders, addTenXColumns } from '../../resources/tenXColumns';
 
 export const ProjectPage = () => {
   const { projectId } = useParams();
@@ -91,24 +91,25 @@ export const ProjectPage = () => {
     }
   },[selectProjectData, projectId, dispatch]);
 
-  // load cell ranger data if 10x project
+  // load cell ranger data if 10x project: one ngs-stats type per kind of library it has
+  // (GEX count, TCR/BCR vdj, Multiome, Visium), its rows' numbers in the 10x columns.
   useEffect(() => {
-    const fetch10XData = async (recipeToUse) => {
-      const response = await getCellRangerData(projectData.requestId, recipeToUse);
-      if (!response.cellRangerSampleResults) {
+    const fetch10XData = async (types) => {
+      const responses = await Promise.all(types.map(type => getCellRangerData(projectData.requestId, type)));
+      const recordsByType = {};
+      types.forEach((type, i) => {
+        const results = (responses[i] || {}).cellRangerSampleResults;
+        recordsByType[type] = (results && Array.isArray(results.data)) ? results.data : [];
+      });
+      if (!Object.values(recordsByType).some(records => records.length)) {
         setCellRangerError('No Cell Ranger results found.');
-      } else {
-        const { data } = response.cellRangerSampleResults;
-        if (orderedSampleInfo.length) {
-          const allOrderedInfo = orderDataWith10XColumns(orderedSampleInfo, data);
-          setOrderedSampleInfo(allOrderedInfo);
-        }
-        
+      }
+      if (orderedSampleInfo.length) {
+        setOrderedSampleInfo(addTenXColumns(orderedSampleInfo, recordsByType, types));
       }
     };
     if(is10xProject) {
-      const recipeToUse = mapCellRangerRecipe(recipeTypes);
-      fetch10XData(recipeToUse);
+      fetch10XData(cellRangerTypes(recipeTypes));
     }
   }, [is10xProject]);
 
@@ -177,12 +178,13 @@ export const ProjectPage = () => {
       }
 
       //TODO make this nested if better
-      if (recipe.includes('SC_Chromium')) {
+      if (recipe.includes('SC_Chromium') || recipe.includes('ST_Visium')) {
         const recipes = getProjectType(data.samples);
         setRecipeTypes(recipes);
-        if (mapCellRangerRecipe(recipes)) {
+        const types = cellRangerTypes(recipes);
+        if (types.length) {
           setIs10xProject(true);
-          const allHeaders = tableHeaders.concat(ADDITIONAL_10X_TABLE_HEADERS);
+          const allHeaders = TABLE_HEADERS.concat(tenXHeaders(types));
           setTableHeaders(allHeaders);
           const columnsToHide = mapColumnsToHideByRecipe(recipe, allHeaders);
           setDataColumnsToHide(columnsToHide);

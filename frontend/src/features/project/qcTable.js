@@ -64,6 +64,10 @@ export const QcTable = ({qcSamplesData: sampleRows, columnsToHide: hiddenDataCol
     const medianUMIColumn = tableHeaders.indexOf('Median UMI Counts Per Cell');
     const numOfReadsColumn = tableHeaders.indexOf('# of Reads');
     const totalGenesColumn = tableHeaders.indexOf('Total Genes Detected');
+    // Multiome and Visium fields (see resources/tenXColumns.js)
+    const tenXCountColumns = ['GEX Mean Raw Reads Per Cell', 'ATAC Median Fragments Per Cell',
+      'Spots / 8 µm Bins Under Tissue', 'Mean Reads Under Tissue per Spot / Bin', 'Reads per sq mm of Tissue',
+      'UMIs per sq mm of Tissue', 'Genes Detected', 'Cells'].map(h => tableHeaders.indexOf(h));
     // ONT fields
     const readsColumn = tableHeaders.indexOf('Reads');
     const basesColumn = tableHeaders.indexOf('Bases');
@@ -89,6 +93,7 @@ export const QcTable = ({qcSamplesData: sampleRows, columnsToHide: hiddenDataCol
         medianUMIColumn,
         numOfReadsColumn,
         totalGenesColumn,
+        ...tenXCountColumns,
         readsColumn,
         basesColumn,
         n50Column,
@@ -112,6 +117,7 @@ export const QcTable = ({qcSamplesData: sampleRows, columnsToHide: hiddenDataCol
         medianGenesColumn,
         medianUMIColumn,
         numOfReadsColumn,
+        ...tenXCountColumns,
     ].filter((index) => index >= 0);
 
     useEffect(() => {
@@ -296,6 +302,10 @@ export const QcTable = ({qcSamplesData: sampleRows, columnsToHide: hiddenDataCol
                   col.numericFormat = {
                     pattern: useIntegerPattern ? '0,0' : '0,0.00',
                   };
+                  // ngs-stats keeps Cell Ranger's decimals (5734.9414); show them rounded, as the web summary does
+                  if (index === meanReadsPerCellColumn || tenXCountColumns.includes(index)) {
+                    col.numericFormat = { pattern: { thousandSeparated: true, mantissa: 0 } };
+                  }
                 }
                 if (index === webSummaryColumn) {
                   col.renderer = webSummaryRenderer;

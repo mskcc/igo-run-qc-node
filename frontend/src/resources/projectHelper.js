@@ -155,6 +155,7 @@ export const mapColumnsToHideByRecipe = (recipe, tableHeaders) => {
         case Constants.TENX_GENOMICS_GENE_EXP:
         case Constants.TENX_GENOMICS_GENE_EXP_VDJ:
         case Constants.TENX_GENOMICS_VISIUM:
+        case Constants.TENX_GENOMICS_VISIUM_HD:
             return [initialPoolColumn, recordIdColumn, sumReadsColumn, examinedReadsColumn, unpairedReadsColumn, unmappedReadsColumn, requestedReadsColumn, percentAdaptersColumn, percentDuplicationColumn, baitSetColumn, percentTarget100Column, percentTarget30Column, meanTargetCoverageColumn, coverageTargetColumn, percentOffBaitColumn, meanCoverageColumn, medianCoverageColumn, percentMRNAColumn, percentRibosomalColumn, tumorNormalColumn, statsVersionColumn, genomeColumn];
 
 
@@ -370,47 +371,6 @@ export const orderONTData=(qcSamples)=>{
 
 
 
-
-//TODO maybe reshape how we fill the grid with data because this nested loop is poop
-export const orderDataWith10XColumns = (originalSampleData, tenXData) => {
-    let tableData = [];
-
-    originalSampleData.forEach((originalSample) => {
-        let sampleData = originalSample;
-
-        // always shown second in the grid data
-        const sampleId = originalSample[1];
-
-        // ensure we're pushing data to corresponding sample
-        tenXData.forEach((sample) => {
-            if (sample.id.endsWith(sampleId)) {
-                sampleData.push(sample[Constants.EST_NUMBER_OF_CELLS]);
-                sampleData.push(sample[Constants.MEAN_READS_PER_CELL]);
-                sampleData.push(sample[Constants.FRACTION_READS_IN_CELLS]);
-                sampleData.push(sample[Constants.MEDIAN_GENES_PER_CELL]);
-                sampleData.push(sample[Constants.MEDIAN_UMI_COUNTS_PER_CELL]);
-                sampleData.push(sample[Constants.NUMBER_OF_READS]);
-                sampleData.push(sample[Constants.Q30_BARCODE]);
-                sampleData.push(sample[Constants.Q30_SAMPLE_INDEX]);
-                sampleData.push(sample[Constants.Q30_UMI]);
-                sampleData.push(sample[Constants.Q30_RNA_READ]);
-                sampleData.push(sample[Constants.READS_MAPPED_ANTISENSE]);
-                sampleData.push(sample[Constants.READS_MAPPED_CONFIDENTLY]);
-                sampleData.push(sample[Constants.READS_MAPPED_TO_EXONIC_REGIONS]);
-                sampleData.push(sample[Constants.READS_MAPPED_TO_GENOME]);
-                sampleData.push(sample[Constants.READS_MAPPED_TO_INTERGENIC_REGIONS]);
-                sampleData.push(sample[Constants.READS_MAPPED_TO_INTRONIC_REGIONS]);
-                sampleData.push(sample[Constants.READS_MAPPED_TO_TRANSCRIPTOME]);
-                sampleData.push(sample[Constants.SEQUENCING_SATURATION]);
-                sampleData.push(sample[Constants.TOTAL_GENES_DETECTED]);
-                sampleData.push(sample[Constants.VALID_BARCODES]);
-            }
-        });
-        tableData.push(sampleData);
-    });
-    
-    return tableData;
-};
 
 export const getColumnDataTypes = (currentHiddenColumns) => {
     let types = [];
